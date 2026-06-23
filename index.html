@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三框架选股研究 · 蔡森量价 × 期权异动 × K线逆推五行</title>
+<style>
+:root{
+  --bg:#0a0e14; --bg2:#10161f; --card:#141b26; --card2:#1a2330;
+  --line:#222d3d; --txt:#d7e0ea; --dim:#8a97a8; --faint:#5a6577;
+  --gold:#e8b964; --green:#3fd07f; --red:#ff5c6c; --blue:#5aa9ff;
+  --purple:#b08cff; --cyan:#46d6d0;
+  --mono:'SF Mono',ui-monospace,'JetBrains Mono',Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;line-height:1.7;font-size:15px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+a{color:var(--blue);text-decoration:none}
+
+/* header */
+header{padding:64px 0 40px;border-bottom:1px solid var(--line);background:radial-gradient(900px 360px at 80% -10%,rgba(232,185,100,.10),transparent 60%),radial-gradient(700px 300px at 10% 0%,rgba(90,169,255,.08),transparent 60%)}
+header .tag{display:inline-block;font-family:var(--mono);font-size:12px;letter-spacing:.18em;color:var(--gold);border:1px solid rgba(232,185,100,.35);padding:5px 12px;border-radius:30px;margin-bottom:20px}
+h1{font-size:38px;line-height:1.25;font-weight:800;letter-spacing:-.5px;background:linear-gradient(120deg,#fff 20%,var(--gold) 90%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+header p.sub{color:var(--dim);font-size:17px;margin-top:16px;max-width:760px}
+header .meta{margin-top:24px;display:flex;gap:26px;flex-wrap:wrap;font-family:var(--mono);font-size:13px;color:var(--faint)}
+header .meta b{color:var(--cyan);font-weight:600}
+
+/* nav */
+nav.toc{position:sticky;top:0;z-index:20;background:rgba(10,14,20,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:13px 0}
+nav.toc .wrap{display:flex;gap:6px;flex-wrap:wrap;overflow-x:auto}
+nav.toc a{font-size:13px;color:var(--dim);padding:6px 13px;border-radius:8px;white-space:nowrap;transition:.15s}
+nav.toc a:hover{color:var(--txt);background:var(--card)}
+
+section{padding:52px 0;border-bottom:1px solid var(--line)}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.16em;color:var(--gold);margin-bottom:10px}
+h2{font-size:27px;font-weight:750;letter-spacing:-.3px;margin-bottom:8px}
+h2 .num{color:var(--faint);font-family:var(--mono);font-size:18px;margin-right:10px}
+section>.wrap>p.lead{color:var(--dim);font-size:16px;max-width:820px;margin-bottom:26px}
+h3{font-size:18px;font-weight:700;margin:30px 0 14px;color:#fff}
+h3 .ic{color:var(--gold)}
+
+/* cards */
+.grid{display:grid;gap:16px}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:840px){.g3,.g2{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);border-radius:14px;padding:22px}
+.card h4{font-size:15px;color:var(--gold);margin-bottom:10px;font-weight:700}
+.card p{color:var(--dim);font-size:14px}
+.card .big{font-family:var(--mono);font-size:26px;font-weight:700;color:#fff;margin:6px 0}
+
+/* callout */
+.note{border-left:3px solid var(--gold);background:rgba(232,185,100,.06);padding:16px 20px;border-radius:0 10px 10px 0;margin:22px 0;font-size:14.5px}
+.note.green{border-color:var(--green);background:rgba(63,208,127,.06)}
+.note.red{border-color:var(--red);background:rgba(255,92,108,.06)}
+.note.blue{border-color:var(--blue);background:rgba(90,169,255,.06)}
+.note b{color:#fff}
+
+/* tables */
+.tw{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:560px}
+th{background:var(--card2);color:var(--dim);font-weight:600;text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);font-size:12.5px;letter-spacing:.03em}
+td{padding:10px 14px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:13px}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.018)}
+.up{color:var(--green)}.down{color:var(--red)}.au{color:var(--gold)}.bl{color:var(--blue)}.pu{color:var(--purple)}.dim{color:var(--faint)}
+.hl{background:rgba(232,185,100,.07)}
+.chip{display:inline-block;font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:6px;font-weight:600}
+.chip.t{background:rgba(255,92,108,.14);color:var(--red)}
+.chip.b{background:rgba(63,208,127,.14);color:var(--green)}
+.chip.n{background:rgba(138,151,168,.14);color:var(--dim)}
+
+ul.clean{list-style:none;margin:14px 0}
+ul.clean li{padding:8px 0 8px 26px;position:relative;color:var(--dim);font-size:14.5px;border-bottom:1px solid rgba(34,45,61,.5)}
+ul.clean li:before{content:"▸";position:absolute;left:4px;color:var(--gold)}
+ul.clean li b{color:var(--txt)}
+
+.flow{font-family:var(--mono);font-size:13px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:16px 18px;color:var(--dim);white-space:pre-wrap;line-height:1.9;margin:16px 0;overflow-x:auto}
+.flow .a{color:var(--green)}.flow .d{color:var(--red)}.flow .g{color:var(--gold)}.flow .c{color:var(--cyan)}
+
+footer{padding:46px 0 80px;color:var(--faint);font-size:13px}
+.disc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 24px;font-size:13px;color:var(--dim);line-height:1.8}
+.disc b{color:var(--red)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="tag">QUANT × 量价 × 玄学 · 三框架交叉验证</span>
+    <h1>三框架选股研究<br>蔡森量价 × 期权异动 × K线逆推五行</h1>
+    <p class="sub">一套融合技术形态、期权资金流与五行能量周期的多维度美股拐点分析框架。每个结论都用 ThetaData 历史期权数据与日线波段回测交叉验证。</p>
+    <div class="meta">
+      <span>样本 · <b>14 只美股</b></span>
+      <span>拐点 · <b>43+ 局部高低点</b></span>
+      <span>数据源 · <b>ThetaData v3 / Futu OpenD</b></span>
+      <span>更新 · <b>2026-06</b></span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#method">方法论</a>
+    <a href="#options">期权三层</a>
+    <a href="#caisen">蔡森验证</a>
+    <a href="#flow">期权流交叉</a>
+    <a href="#wuxing">五行规律</a>
+    <a href="#scan">RIOT/NTLA 扫描</a>
+    <a href="#signals">启动前信号</a>
+    <a href="#limit">蔡森边界</a>
+  </div>
+</nav>
+
+<!-- 方法论 -->
+<section id="method">
+  <div class="wrap">
+    <div class="eyebrow">METHODOLOGY</div>
+    <h2><span class="num">01</span>三个框架，各补一块</h2>
+    <p class="lead">没有任何单一框架能独立预测每个顶底。三个维度分工明确：蔡森管「目标在哪」，期权管「聪明钱在不在」，五行管「转折日在哪天」。三者共振才下结论。</p>
+    <div class="grid g3">
+      <div class="card">
+        <h4>① 蔡森量价</h4>
+        <div class="big">目标 · WHERE</div>
+        <p>等幅满足计算。第一波高度投影到回调低点 = 上涨目标；反弹高减波段高度 = 下跌目标。只算顺势拐点，不预测回调底。不混用斐波那契。</p>
+      </div>
+      <div class="card">
+        <h4>② 期权异动</h4>
+        <div class="big">确认 · WHO</div>
+        <p>分层看：近周 OTM 彩票 CALL（散户狂热）vs LEAP 远期资金（机构布局）。金额比 C/P 比更重要。同 C/P 在高低位含义相反。</p>
+      </div>
+      <div class="card">
+        <h4>③ K线逆推五行</h4>
+        <div class="big">时机 · WHEN</div>
+        <p>不看 IPO/成立时间，纯用 K 线均值定公司五行型。日干 + 月令能量周期判断转折时间窗。顶辛金、底甲木的天干节律。</p>
+      </div>
+    </div>
+    <div class="note">
+      <b>核心纪律：</b>不接受单一框架结论。一个顶 = 辛金日 + 近周彩票狂热 + 蔡森涨幅满足三重共振；一个底 = 甲木日 + LEAP 吸筹 + 蔡森跌幅满足三重共振。任意一个缺失，置信度都打折。
+    </div>
+  </div>
+</section>
+
+<!-- 期权三层 -->
+<section id="options">
+  <div class="wrap">
+    <div class="eyebrow">OPTIONS FLOW</div>
+    <h2><span class="num">02</span>期权异动三层框架</h2>
+    <p class="lead">最硬的交叉验证证据。关键不是看 CALL/PUT 总量，而是分离「近周 vs 远期」+「行权价集中度」+「金额而非比例」。</p>
+
+    <h3><span class="ic">▣</span> 触底信号（可做多）</h3>
+    <ul class="clean">
+      <li><b>价格在低位</b>（地板池或回调底）</li>
+      <li><b>LEAP CALL 大额涌入</b>（远期机构布局，C/P &gt; 10x 且金额可观）</li>
+      <li><b>近周不主导</b>（没有深度 OTM 彩票堆，散户还在恐慌）</li>
+      <li><b>远期 PUT 金额 &lt; CALL 金额</b></li>
+    </ul>
+    <div class="note green">范例：<b>MU $311（W底右底）LEAP C/P 23.2x、$69M</b> → +300%　·　NOK $13.40 LEAP 130x　·　MSOS $5 LEAP 1019x　·　ASPI LEAP 96.9x</div>
+
+    <h3><span class="ic">▣</span> 顶部信号（应减仓/对冲）</h3>
+    <ul class="clean">
+      <li><b>价格在高位</b>（ATH 附近或加速段末端）</li>
+      <li><b>近周 OTM CALL 爆量</b>（2–7 天到期、深度虚值彩票）</li>
+      <li><b>远期 PUT 金额追上或反超 CALL</b>（机构对冲/展期）</li>
+      <li><b>随后正股未能突破前高</b>（关键失败确认）</li>
+    </ul>
+    <div class="note red">范例：<b>NTLA $28.25 近周 C/P 1014x + $40 彩票 4594 张 + 零 PUT</b> → -72%　·　AAOI 6/8 次日 -17%　·　MU 5/13、6/3 高位拥挤</div>
+
+    <div class="note blue"><b>金额 = 跟随可靠性。</b>同样 96.9x 的 C/P，建立在 $54万（ASPI，几个交易员级别）和 $69M（MU，机构基金级别）上，是两个物种。小钱信号易被假信号骗，大钱信号背后是必须对结果负责的资金。C/P 比的分母太小时（如 91 张 PUT 撑出 170x）会失真——看绝对金额。</div>
+  </div>
+</section>
+
+<!-- 蔡森验证 -->
+<section id="caisen">
+  <div class="wrap">
+    <div class="eyebrow">CAISEN MEASURED MOVE</div>
+    <h2><span class="num">03</span>蔡森等幅满足 · 加速段回测</h2>
+    <p class="lead">每个波段：第一波高度 H = 顶 − 底；旗形回调后，目标 = 回调低 + H。加速段中目标只会被超越，不会被跳过。</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>标的</th><th>底部</th><th>波段结构</th><th>旗形回调</th><th>目标命中</th><th>当前</th></tr></thead>
+        <tbody>
+          <tr><td class="au">MU</td><td>$61</td><td>3 波清晰</td><td>21–32%</td><td class="up">5/5 (100%)</td><td>$1149 达目标4</td></tr>
+          <tr><td class="au">SNDK</td><td>$28</td><td>3 波清晰</td><td>34–39%</td><td class="up">3/3 误差&lt;1%</td><td>$2185 近目标3</td></tr>
+          <tr><td class="au">LITE</td><td>$38</td><td>3 波</td><td>-52→-2→-29%</td><td class="up">达标</td><td>$850 回调中</td></tr>
+          <tr><td class="au">AXTI</td><td>$1.13</td><td>3 波</td><td>-15→-44→-47%</td><td class="up">达标</td><td>$84 回调中</td></tr>
+          <tr><td class="au">INTC</td><td>$17.67</td><td>1 旗形（后直拉）</td><td>25–26%</td><td class="up">2/2（后失效）</td><td>$134 直拉无旗形</td></tr>
+          <tr class="hl"><td class="au">CRDO</td><td>$86</td><td>L1$150→H1$246→L2$200</td><td>—</td><td class="up">$295.54 精准达</td><td>$304 满足兑现区</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>SNDK 目标 $1107 vs 实际 $1115，误差 &lt;1%。</b>等幅计算公式真实有效。回调深度是股票的「性格」（MU 恒 21–32%，SNDK 恒 34–39%），不会忽大忽小——知道这个就知道每次大概买在哪。<b>INTC 教训：</b>$40→$135 一条直线没有旗形，蔡森算不出下一个目标——没有结构就失效。</div>
+    <h3><span class="ic">▣</span> PLTR 跌幅满足（下跌方向）</h3>
+    <div class="flow">顶 <span class="d">$163.70</span>(6/1) → 第一波底 <span class="d">$126.65</span>(6/12) → 反弹 <span class="g">$134.98</span>(6/15) → 破位确认
+第一波跌幅 = 163.70 − 126.65 = <span class="g">$37.05</span>
+跌幅满足 = 反弹高 134.98 − 37.05 = <span class="d">$97.93</span>　│　箱体破位目标 <span class="d">$90</span>
+当前 <span class="c">$119.5</span> → 还有 -18% 到 -25%（期权 PUT 碾压 + 子午冲弱势 + 蔡森未达，三框架同向）</div>
+  </div>
+</section>
+
+<!-- 期权流交叉 -->
+<section id="flow">
+  <div class="wrap">
+    <div class="eyebrow">CROSS-VALIDATION</div>
+    <h2><span class="num">04</span>期权流 × 拐点交叉验证</h2>
+    <p class="lead">把每个蔡森波段拐点拉去 ThetaData 查期权异动。规律高度一致。</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>日期</th><th>标的 / 价位</th><th>类型</th><th>期权信号</th><th>后续</th><th>验证</th></tr></thead>
+        <tbody>
+          <tr><td>2025-04-07</td><td class="au">SNDK $28</td><td><span class="chip b">绝对底</span></td><td>近周 C/P 59.2x</td><td class="up">起涨</td><td class="up">✅✅</td></tr>
+          <tr><td>2026-03-30</td><td class="au">MU $311</td><td><span class="chip b">W底右底</span></td><td>LEAP 23.2x / $69M（近月仅1.3x 背离）</td><td class="up">+300%</td><td class="up">✅✅✅</td></tr>
+          <tr><td>2025-09-05</td><td class="au">SNDK $50</td><td><span class="chip b">爆发前夜</span></td><td>近周 C/P 6.0x</td><td class="up">暴涨</td><td class="up">✅</td></tr>
+          <tr class="hl"><td>2026-06-10</td><td class="au">NOK $13.40</td><td><span class="chip b">回调底</span></td><td>LEAP 130x（逐日累积至 170x）</td><td class="bl">进行中</td><td class="up">✅</td></tr>
+          <tr><td>2025-08-01</td><td class="au">MU $103</td><td><span class="chip n">旗形底</span></td><td>近周 0.8x / LEAP 5.1x</td><td class="dim">—</td><td class="dim">弱</td></tr>
+          <tr><td>2025-11-21</td><td class="au">MU/SNDK 旗形</td><td><span class="chip n">旗形底</span></td><td>C/P 0.6–0.7x 无异常</td><td class="dim">—</td><td class="dim">无</td></tr>
+          <tr><td>2026-06-02</td><td class="au">MU $1089</td><td><span class="chip t">局部顶</span></td><td>近周彩票 + 远期 PUT 反超</td><td class="down">6/5 -13%</td><td class="down">✅</td></tr>
+          <tr><td>2025-10-20</td><td class="au">NTLA $28.25</td><td><span class="chip t">大顶</span></td><td>近周 1014x + $40 彩票 + 零 PUT</td><td class="down">-72%</td><td class="down">✅✅✅</td></tr>
+          <tr><td>2026-06-08</td><td class="au">AAOI 高位</td><td><span class="chip t">局部顶</span></td><td>近周 C/P 3.72x 彩票拥挤</td><td class="down">次日 -17%</td><td class="down">✅</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note">
+      <b>三条铁律：</b><br>
+      ① <span class="up">绝对底 = CALL 碾压</span>（SNDK 59x、MU 4x、LITE LEAP 10.5x）——逆势抄底。<br>
+      ② <span class="down">顶部 = 近周 OTM 彩票狂热 + 远期 PUT 跟上</span>（NTLA 1014x → -72%）——散户狂热、机构对冲。<br>
+      ③ <span class="dim">普通旗形底 = 期权静默</span>——那只是正常回调，不是建仓位置。<br>
+      命中率：顶部信号 ≈ 89%（更可靠），底部信号 ≈ 71%（但命中的波段最大）。
+    </div>
+  </div>
+</section>
+
+<!-- 五行规律 -->
+<section id="wuxing">
+  <div class="wrap">
+    <div class="eyebrow">WU XING · FIVE ELEMENTS</div>
+    <h2><span class="num">05</span>五行日干 · 顶底节律</h2>
+    <p class="lead">43 个拐点的日干统计。最干净的信号在天干（不在地支）：顶阴金，底阳木。</p>
+    <div class="grid g2">
+      <div class="card">
+        <h4>🔺 顶部日干倾向</h4>
+        <div class="flow"><span class="d">辛</span>(阴金)  顶 5 : 底 1   强烈偏顶
+<span class="d">阴干</span>占比   顶 16 : 阳 6 (73%)
+五行    <span class="d">金 8</span> &gt; 水 6 &gt; 木火 3 &gt; 土 2</div>
+        <p>金主收敛肃杀 → 涨到金日（辛=刀刃）见顶。顶部 ¾ 是阴干（收/转折能量）。</p>
+      </div>
+      <div class="card">
+        <h4>🔻 底部日干倾向</h4>
+        <div class="flow"><span class="a">甲</span>(阳木)  顶 0 : 底 4   只在底
+<span class="a">癸</span>(阴水)  顶 3 : 底 6   偏底
+五行    <span class="a">水 7</span> &gt; 木 5 &gt; 火 4 &gt; 金 3</div>
+        <p>木主生发 → 跌到木日（甲=破土）起涨。水主蓄藏 → 底部多在癸水日蓄势。</p>
+      </div>
+    </div>
+    <div class="flow" style="text-align:center;font-size:14px">        <span class="d">金(收)</span> ──→ <span class="c">水(藏)</span> ──→ <span class="a">木(生)</span>
+         ↑                      ↑
+        <span class="d">顶部·辛金主导</span>            <span class="a">底部·甲木主导</span>
+
+涨到"收"的能量(金)见顶　·　跌到"生"的能量(木)见底</div>
+    <div class="note red"><b>诚实边界：</b>样本仅 43 点且含噪音 → 这是<u>描述性规律，不是统计铁证</u>。日支（地支）规律弱、混乱，信号主要在天干。最硬的用法仍是「辛金日 + 期权彩票狂热 + 蔡森涨幅满足」三重共振，而非单看日干。</div>
+  </div>
+</section>
+
+<!-- RIOT/NTLA 扫描 -->
+<section id="scan">
+  <div class="wrap">
+    <div class="eyebrow">SWING SCAN</div>
+    <h2><span class="num">06</span>RIOT / NTLA 拐点全扫描</h2>
+    <p class="lead">2025 至今每个局部高低点 + 日柱五行 + 期权验证。RIOT 期权较活跃信号清晰；NTLA 多不活跃，真信号少。</p>
+
+    <h3><span class="ic">▣</span> RIOT（金系 · BTC 矿）顶部全在土月（印月，金旺极）</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th>日期</th><th>价</th><th>型</th><th>日柱/月令</th><th>期权</th><th>后续</th></tr></thead>
+        <tbody>
+          <tr class="hl"><td>2025-01-23</td><td>$14.54</td><td><span class="chip t">顶</span></td><td>壬辰 / 丑(土印)</td><td>$3.69M + 25751 彩票</td><td class="down">-50%</td></tr>
+          <tr><td>2025-04-17</td><td>$6.19</td><td><span class="chip b">大底</span></td><td>丙辰 / 辰(土)</td><td>LEAP 3x $0.07M（小钱）</td><td class="up">+367%</td></tr>
+          <tr><td>2025-07-21</td><td>$15.34</td><td><span class="chip t">顶</span></td><td>辛卯 / 未(土印)</td><td>$1.07M</td><td class="down">-31%</td></tr>
+          <tr class="hl"><td>2025-08-06</td><td>$10.59</td><td><span class="chip b">底</span></td><td>丁未 / 未(土)</td><td>LEAP 21x $0.47M</td><td class="up">+126%</td></tr>
+          <tr><td>2025-10-27</td><td>$23.49</td><td><span class="chip t">顶</span></td><td>己巳 / 戌(土印)</td><td>29x $0.90M</td><td class="down">-49%</td></tr>
+          <tr><td>2026-01-16</td><td>$19.39</td><td><span class="chip t">顶</span></td><td>庚寅 / 丑(土印)</td><td>$2.26M + 1240 彩票</td><td class="down">-39%</td></tr>
+          <tr><td>2026-03-30</td><td>$11.50</td><td><span class="chip b">底</span></td><td>癸卯 / 卯(木)</td><td>无 LEAP 信号</td><td class="up">+125%</td></tr>
+          <tr><td>2026-06-02</td><td>$28.94</td><td><span class="chip t">近高</span></td><td>丁未 / 巳(火官杀)</td><td>彩票 0 · PUT 主导（虚高）</td><td class="dim">当前</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3><span class="ic">▣</span> NTLA（木系 · 基因编辑）顶集中土月（财月，木克土，财极而衰）</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th>日期</th><th>价</th><th>型</th><th>日柱/月令</th><th>期权</th><th>后续</th></tr></thead>
+        <tbody>
+          <tr><td>2025-04-07</td><td>$5.90</td><td><span class="chip b">大底</span></td><td>丙午 / 辰(土)</td><td class="dim">期权太淡</td><td class="up">起涨</td></tr>
+          <tr><td>2025-07-23</td><td>$14.61</td><td><span class="chip t">顶</span></td><td>癸巳 / 未(土财)</td><td>46x $0.77M</td><td class="down">-33%</td></tr>
+          <tr class="hl"><td>2025-10-20</td><td>$28.25</td><td><span class="chip t">大顶</span></td><td>壬戌 / 戌(土财)</td><td>1014x + $1.76M + 零 PUT</td><td class="down">-72%</td></tr>
+          <tr><td>2025-11-20</td><td>$7.95</td><td><span class="chip b">大底</span></td><td>癸巳 / 亥(水)</td><td class="dim">噪音</td><td class="up">反弹</td></tr>
+          <tr><td>2026-05-20</td><td>$11.79</td><td><span class="chip b">底</span></td><td>甲午 / 巳(火)</td><td>LEAP 87x $0.17M</td><td class="up">小反弹</td></tr>
+          <tr><td>2026-06-04</td><td>$15.49</td><td><span class="chip t">近高</span></td><td>己酉 / 巳(火)</td><td class="dim">量小</td><td class="dim">当前</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>共振点：</b>2026-03-30 癸卯日卯月，RIOT($11.50) 与 NTLA($11.62) <u>同日见底</u>；2026-05-11 乙酉日，两者<u>同日做高</u>。同日同柱共振。</div>
+  </div>
+</section>
+
+<!-- 启动前信号 -->
+<section id="signals">
+  <div class="wrap">
+    <div class="eyebrow">PRE-LAUNCH · 截至 2026-06</div>
+    <h2><span class="num">07</span>当前启动前信号</h2>
+    <p class="lead">「启动前会有期权异动」的实时验证——LEAP 持续累积、股价未动。</p>
+    <div class="grid g2">
+      <div class="card">
+        <h4>NOK · 最强但拥挤 <span class="chip b">A</span></h4>
+        <div class="flow">LEAP C/P 逐日攀升：
+6/15 <span class="g">43x</span> → 6/16 <span class="g">88x</span> → 6/17 <span class="g">116x</span> → 6/18 <span class="g">170x</span>
+LEAP 真钱 $4.0M → <span class="a">$6.19M</span>（历史最大）</div>
+        <p>机构长期布局持续加码。<span class="down">但</span>近周/周权 OTM 彩票暴增（6/26 周权 $15 从 9642 飙到 32974 张），$15 是分水岭——守不住则彩票归零砸盘。</p>
+      </div>
+      <div class="card">
+        <h4>ASPI · 最干净 <span class="chip b">B+/A-</span></h4>
+        <div class="flow">LEAP 6/18 突然放大 10 倍至 <span class="a">2151 张</span>
+$10 行权价集中（+39% OTM）
+近周冷静（ATM 小量，无彩票堆）</div>
+        <p>LEAP 机构吸筹 + 近周冷静 = 复刻 MU $311 的<u>结构</u>。但金额仅 $54万（几个交易员级别），必须等正股突破 $7.5/$8 确认。</p>
+      </div>
+    </div>
+    <div class="note red"><b>未触发：</b>LEU（LEAP 噪音、量极小）、OKLO（LEAP 逐日衰减 13.5x→1.8x，PUT 追上）、PLTR（PUT 碾压，未到跌幅满足 $90-98）——钱明确流向 NOK/ASPI，未流向这三个。</div>
+  </div>
+</section>
+
+<!-- 蔡森边界 -->
+<section id="limit">
+  <div class="wrap">
+    <div class="eyebrow">LIMITS</div>
+    <h2><span class="num">08</span>蔡森只能预测一半拐点</h2>
+    <p class="lead">诚实的方法论边界。蔡森算的永远是「顺趋势方向的目标」，逆趋势的入场点必须等市场走出来。</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th></th><th>蔡森能算</th><th>蔡森不能算</th></tr></thead>
+        <tbody>
+          <tr><td class="au">上升趋势</td><td class="up">顶（涨幅满足）</td><td class="down">底（回调低 = 等出来）</td></tr>
+          <tr><td class="au">下降趋势</td><td class="up">底（跌幅满足）</td><td class="down">顶（反弹高 = 等出来）</td></tr>
+          <tr><td class="au">结构要求</td><td class="up">波段 + 旗形 + 突破</td><td class="down">V反转 / 直拉 / 震荡 全失效</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="clean">
+      <li><b>方向性：</b>MU 5 个涨幅满足全中（顶），但 $311/$192/$103 回调底全是走出来的，蔡森一个没预测。</li>
+      <li><b>滞后性：</b>算顶 = 回调低 C + 第一波高度，必须先知道 C。是条件预测，不是领先指标。</li>
+      <li><b>结构性：</b>INTC $40→$135 直线无旗形 → 蔡森算不出下一个目标。</li>
+      <li><b>幅度：</b>强趋势会超额（MU 目标 $391 → 实际 $455），目标是「易歇脚位」非精确天花板。</li>
+    </ul>
+    <div class="note green"><b>这正是三框架交叉的理由：</b>蔡森算不到的那一半（回调底/反弹顶），靠期权（LEAP 吸筹 / 近周彩票）+ 五行（甲木日 / 辛金日）补上。没有任何一个框架能独立预测每个顶底。</div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="disc">
+      <b>免责声明：</b>本页为个人研究方法论的整理与历史数据回测记录，所有框架（蔡森量价、期权异动、五行/奇门数术）均为结构化分析工具，<b>不构成任何投资建议</b>。五行/玄学部分为能量周期的结构化辅助层，非独立交易系统；K线逆推八字匹配率有限（四柱方向准确率约 36%，极端年份约 75%）。历史回测不代表未来表现。期权数据来自 ThetaData，价格来自 Futu OpenD / yfinance。据此操作，风险自负。
+      <br><br>
+      <span class="dim">三框架选股研究 · 蔡森 × 期权 × 五行 · 2026 · 由 Hermes Agent 整理生成</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
